@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bollywood Emoji Decoder</title>
+<meta name="claude:search" content="A party quiz game where teams guess Bollywood films from emoji clues. A host runs a countdown timer, shows hints, reveals answers and keeps team scores on one projector screen. Also called an emoji movie quiz.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff4e6;--card:#fff;--ink:#3a0d38;--line:#e8c8a0;--gold:#f6a800;--pink:#c4145a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#24082b;--card:#3a1143;--ink:#fff3df;--line:#6b2c70}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#24082b;--card:#3a1143;--ink:#fff3df;--line:#6b2c70}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.3 'Baloo 2',system-ui,sans-serif;text-align:center}
+main{max-width:1200px;margin:auto;padding:12px}
+h1{margin:0;font-size:clamp(1.5rem,4vw,2.6rem)}
+#screen{background:var(--card);border:8px dotted var(--gold);border-radius:24px;padding:2vh 12px;margin:10px 0}
+#emoji{font-size:clamp(3rem,11vw,8.5rem);line-height:1.4;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+#answer{font-size:clamp(1.6rem,5vw,4rem);font-weight:800;color:var(--pink);min-height:1.4em}
+#answer:not(:empty){animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.2);opacity:0}}
+#hint{font-size:clamp(1rem,2.5vw,1.8rem);min-height:1.4em}
+#time{font-size:clamp(2.2rem,6vw,4.5rem);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#time.low{color:var(--pink);animation:pop .4s}
+#bar{height:14px;background:var(--line);border-radius:9px;overflow:hidden}#fill{height:100%;background:var(--gold);width:100%}
+input{font:inherit;border-radius:10px;padding:8px 12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+button,select{font:inherit;font-weight:800;border-radius:10px;padding:8px 16px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.main{background:var(--pink);border-color:var(--pink);color:#fff}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+#teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-top:14px}
+.team{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px}
+.team.lead{border-color:var(--gold);border-width:4px}
+.team b{display:block;font-size:1.6rem}.team button{padding:0 12px;margin:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>🎬 Bollywood Emoji Decoder</h1>
+<div id="setup" class="row" style="margin:24px 0"><label>Number of questions (1–100) <input id="qty" type="number" min="1" max="100" value="15" style="width:100px"></label><button id="begin" class="main">Start game</button></div>
+<div id="play" hidden>
+<div id="screen">
+<div id="num"></div>
+<div id="emoji"></div>
+<div id="hint"></div>
+<div id="answer" aria-live="polite"></div>
+</div>
+<div id="time"></div>
+<div id="bar"><div id="fill"></div></div>
+<div class="row">
+<select id="secs" aria-label="Seconds per puzzle"><option>20</option><option selected>30</option><option>45</option><option>60</option></select>
+<button id="start" class="main">Start timer</button>
+<button id="hintBtn">Hint</button>
+<button id="reveal" class="main">Reveal</button>
+<button id="prev">Previous</button>
+<button id="next">Next film</button>
+</div>
+<div class="row">
+<select id="mode" aria-label="Play as"><option value="teams">Play in teams</option><option value="solo">Play individually</option></select>
+<label id="countBox">Number of teams <input id="count" type="number" min="1" max="50" style="width:90px"></label>
+<span id="nameBox"><input id="names" placeholder="Player names, comma separated" aria-label="Player names"> <button id="addNames">Add players</button></span>
+</div>
+</div>
+<div id="teams"></div>
+<div class="row">
+<button id="mute">Sound on</button><button id="full">Full screen</button><button id="reset">New game</button>
+</div>
+<p>Keys: Space starts or pauses, H hint, R reveal, ← → change film</p>
+</main>
+<script>
+const P=`3️⃣🤪🎓|3 Idiots|Engineering college friends
+🌴🚂💨|Chennai Express|A train ride south
+🤼‍♀️👧👧🥇|Dangal|A father trains his daughters
+🏏🌾💰|Lagaan|A match to cancel a tax
+🪙👬🏍️🔫|Sholay|Jai and Veeru
+👑💔✈️🗼|Queen|A solo honeymoon
+👽📻🛕|PK|A visitor asks odd questions
+🐒🙏👧🏔️|Bajrangi Bhaijaan|Taking a little girl home
+👨👨👨🚗🇪🇸|Zindagi Na Milegi Dobara|A road trip in Spain
+🏑👩👩🇮🇳|Chak De! India|Sattar minute
+⭐🌍👦🎨|Taare Zameen Par|Every child is special
+👴🚽🚗|Piku|A drive from Delhi to Kolkata
+❤️👰🚂🌼|Dilwale Dulhania Le Jayenge|Raj and Simran
+🎹🕶️🔪|Andhadhun|A pianist sees too much
+👩👻🌙🏘️|Stree|O ___, come tomorrow
+📞💰🤣|Hera Pheri|Babu Bhaiya
+🌧️🪙👹|Tumbbad|A hidden treasure and greed
+🍬🤫👂❤️|Barfi!|A sweet name
+1️⃣2️⃣❌👮|12th Fail|An UPSC journey
+👻🏚️🌀🚪|Bhool Bhulaiyaa|Manjulika
+🌽🚂❤️|Kuch Kuch Hota Hai|Rahul and Anjali
+😊😢👨‍👩‍👦‍👦|Kabhi Khushi Kabhie Gham|It's all about loving your parents
+⏳❤️🔮|Kal Ho Naa Ho|Live for today
+🇮🇳🛰️🏡|Swades|A NASA engineer comes home
+👨‍🏫🎻🍂|Mohabbatein|Love against tradition
+💃🪔🍷|Devdas|Paro and Chandramukhi
+👑⚔️💍|Jodhaa Akbar|A Mughal and Rajput alliance
+🐎⚔️💔|Bajirao Mastani|A Peshwa's love
+👸🔥🏰|Padmaavat|The queen of Chittor
+🔫🍑💃|Goliyon Ki Raasleela Ram-Leela|Rival clans in Gujarat
+🎸🎤💔|Rockstar|Heartbreak makes the singer
+📷🏔️🎒|Yeh Jawaani Hai Deewani|Bunny and Naina
+🎭🗺️🧳|Tamasha|Meeting in Corsica
+🛣️🚚👧|Highway|A kidnapping turns into a journey
+🎤🌃❤️|Aashiqui 2|A singer and his protégée
+🎧🍻💔|Ae Dil Hai Mushkil|One-sided love
+👦👧✈️🌉|Hum Tum|Cartoon characters narrate
+🕴️💰🏦|Don|Catching him is nearly impossible
+🏍️💎🚓|Dhoom|Biker thieves
+🤡🎪🏦|Dhoom 3|A circus and a bank
+🐅🕵️‍♀️❤️|Ek Tha Tiger|Spies from rival countries
+⚔️🪖🕺|War|Mentor against student
+✈️🕴️🇷🇺|Pathaan|An agent returns
+👨‍🦳🩹🚇|Jawan|A vigilante with many faces
+🐺🩸👨‍👦|Animal|A son obsessed with his father
+🕵️🇵🇰🪖|Raazi|A young spy bride
+🎖️🏔️🇮🇳|Shershaah|Captain Vikram Batra
+💣🌙🎖️|Uri: The Surgical Strike|How's the josh?
+🪖🚛🏜️|Border|The battle of Longewala
+🚂🇵🇰💪|Gadar|A handpump moment
+🎓🪁🇮🇳|Rang De Basanti|Friends become revolutionaries
+📻🌹🤝|Lage Raho Munna Bhai|Gandhigiri
+🩺🤗🥼|Munna Bhai M.B.B.S.|A goon joins medical college
+🔫👓👴|Gangs of Wasseypur|A coal town feud
+🏙️🔫👑|Satya|Mumbai underworld, 1998
+🧔🔫💼|Vaastav|Fifty tola gold
+👮🦁👊|Singham|A Goa and Maharashtra cop
+👮😎🕶️|Dabangg|Chulbul Pandey
+👊🎯💍|Wanted|One commitment is enough
+🚓🔥🛺|Simmba|A corrupt cop changes
+🧠🔁📸|Ghajini|Short-term memory loss
+👁️🚫🔥|Kaabil|A blind man's revenge
+🩸👩‍👧💔|Mom|A mother seeks justice
+🤰🚇🔍|Kahaani|Searching Kolkata for a husband
+👨‍👩‍👧‍👧📅🚔|Drishyam|The second of October
+⚖️👩🚫|Pink|No means no
+🗓️1️⃣⚖️|Jolly LLB|A struggling lawyer takes on a hit-and-run
+🕰️💎🕵️|Special 26|A fake raid
+📰🔫❓|Talvar|A double murder case
+🏃‍♂️🇮🇳🥇|Bhaag Milkha Bhaag|The Flying Sikh
+🥊👩🥇|Mary Kom|A boxer from Manipur
+🏏🚁🧤|M.S. Dhoni: The Untold Story|Captain Cool
+🏏🏆8️⃣3️⃣|83|A World Cup upset
+🤼💪🚜|Sultan|A wrestler wins back respect
+🏑🥇🇬🇧|Gold|Independent India's first Olympic gold
+🏃🔫🐎|Paan Singh Tomar|Athlete turned rebel
+⚽👦🏘️|Jhund|Slum children form a team
+🚽❤️👰|Toilet: Ek Prem Katha|A bride demands a basic facility
+🩸👨‍🔧🩹|Pad Man|Affordable hygiene
+👶👴👵|Badhaai Ho|A surprise at home
+👨‍🦲💔💇|Bala|Hair loss
+🍼🧪👨|Vicky Donor|An unusual donation
+🏋️‍♀️👰❤️|Dum Laga Ke Haisha|A wife-carrying race
+📞👩🎙️|Dream Girl|A man with two voices
+📚🏫💬|Hindi Medium|School admission struggle
+🍱💌🚲|The Lunchbox|A tiffin reaches the wrong man
+🌊🍫🤟|Black|A teacher and a deaf-blind student
+👴🧒🧬|Paa|A son who looks older than his father
+👴👵🏠💔|Baghban|Parents separated by their children
+👨‍👩‍👧‍👦🏡💒|Hum Saath-Saath Hain|A family that stays together
+👟💍🐕|Hum Aapke Hain Koun..!|Tuffy saves the day
+🕊️📮❤️|Maine Pyar Kiya|Friendship, then love
+👑🤴👯|Prem Ratan Dhan Payo|A royal lookalike
+🏜️🌵💃|Hum Dil De Chuke Sanam|A husband searches for his wife's love
+🌧️🚉💘|Dil To Pagal Hai|Someone is made for you
+🔪❤️🗣️|Darr|K-K-Kiran
+🏃‍♂️🏢🗡️|Baazigar|Lose to win
+👬🔁⚔️|Karan Arjun|Reborn brothers
+🤪🤪💰|Andaz Apna Apna|Amar and Prem
+🚖🏠😂|Golmaal|Friends and endless chaos`.split('\n').map(x=>x.split('|'));
+const $=id=>document.getElementById(id),KEY='emojiDecoder.v1';
+const fresh=()=>({order:[],at:0,scores:Array(10).fill(0),used:[],started:false});
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let done=false;
+let s,left,timer,muted=false,ac;
+try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
+if(!s?.scores)s=fresh();
+s.used??=[];if(!s.order?.every(i=>P[i]))s.started=false;
+s.mode??='teams';s.players??=[];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
+const film=()=>P[s.order[s.at]];
+function tone(f,d=.15,w=0){
+  if(muted)return;
+  try{ac??=new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+w;
+  o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch{}
+}
+function draw(){
+  $('time').textContent=Math.ceil(left);
+  $('time').classList.toggle('low',left<=5);
+  $('fill').style.width=left/$('secs').value*100+'%';
+}
+function stop(){clearInterval(timer);timer=null;$('start').textContent='Start timer'}
+function show(){
+  stop();done=false;$('setup').hidden=s.started;$('play').hidden=!s.started;
+  if(!s.started)return save();
+  $('next').textContent=s.at===s.order.length-1?'Finish':'Next film';left=+$('secs').value;draw();
+  $('num').textContent=`Question ${s.at+1} of ${s.order.length}`;
+  const e=$('emoji');e.textContent=film()[0];e.style.animation='none';e.offsetWidth;e.style.animation='';
+  $('hint').textContent=$('answer').textContent='';
+  save();
+}
+function toggle(){
+  if(done)return;
+  if(timer)return stop();
+  if(left<=0)left=+$('secs').value;
+  let last=Date.now();$('start').textContent='Pause';tone(600);
+  timer=setInterval(()=>{
+    const now=Date.now(),before=Math.ceil(left);left=Math.max(0,left-(now-last)/1000);last=now;draw();
+    if(Math.ceil(left)<before&&left<=5&&left>0)tone(880,.1);
+    if(!left){stop();$('start').textContent='Restart timer';tone(180,.8)}
+  },100);
+}
+function reveal(){
+  if($('answer').textContent)return;
+  stop();$('answer').textContent=film()[1];[523,659,784,1047].forEach((f,i)=>tone(f,.3,i*.12));
+}
+function finish(){
+  stop();done=true;
+  const l=s.mode==='solo'?s.players:s.scores.map((v,i)=>({n:'Team '+(i+1),v})),top=Math.max(0,...l.map(x=>x.v));
+  $('num').textContent='Game over';$('emoji').textContent='🏆';$('hint').textContent=top?top+' points':'';
+  $('answer').textContent=top?l.filter(x=>x.v===top).map(x=>x.n).join(', ')+' wins!':'Thanks for playing!';
+  [523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.3,i*.15));
+}
+const move=d=>{if(s.at+d>=s.order.length)return finish();s.at=Math.max(0,s.at+d);show()};
+$('begin').onclick=()=>{
+  const k=Math.min(100,Math.max(1,Math.floor($('qty').value)||15));
+  let free=mix(P.map((_,i)=>i).filter(i=>!s.used.includes(i)));
+  if(free.length<k){s.used=[];free=mix(P.map((_,i)=>i))}
+  s.order=free.slice(0,k);s.used.push(...s.order);s.at=0;s.started=true;show();
+};
+function teams(){
+  const solo=s.mode==='solo',list=solo?s.players:s.scores.map((v,i)=>({n:`Team ${i+1}`,v}));
+  $('mode').value=s.mode;$('count').value=s.scores.length;$('countBox').hidden=solo;$('nameBox').hidden=!solo;
+  const top=Math.max(0,...list.map(x=>x.v));
+  $('teams').replaceChildren(...list.map(({n,v},i)=>{
+    const d=document.createElement('div');d.className='team'+(top&&v===top?' lead':'');
+    const b=document.createElement('b');b.textContent=v;d.append(n,b);
+    const btn=(text,label,fn)=>{const x=document.createElement('button');x.textContent=text;x.setAttribute('aria-label',label);x.onclick=()=>fn(x);d.append(x)};
+    const add=p=>{const nv=Math.max(0,v+p);if(solo)s.players[i].v=nv;else s.scores[i]=nv;if(p>0)tone(990);save();teams()};
+    btn('−','Take 10 points from '+n,()=>add(-10));btn('+','Give 10 points to '+n,()=>add(10));
+    if(solo)btn('✕','Remove '+n,x=>{if(x.textContent==='✕'){x.textContent='Remove?';return}s.players.splice(i,1);save();teams()});
+    return d}));
+}
+$('mode').onchange=()=>{s.mode=$('mode').value;save();teams()};
+$('count').onchange=()=>{const k=Math.min(50,Math.max(1,Math.floor($('count').value)||1));s.scores=Array.from({length:k},(_,i)=>s.scores[i]??0);save();teams()};
+$('addNames').onclick=()=>{
+  $('names').value.split(/[,;\n]+/).map(x=>x.trim().slice(0,24)).filter(Boolean).forEach(n=>{if(!s.players.some(p=>p.n.toLowerCase()===n.toLowerCase()))s.players.push({n,v:0})});
+  $('names').value='';save();teams();
+};
+$('names').onkeydown=e=>{if(e.key==='Enter')$('addNames').click()};
+$('start').onclick=toggle;$('reveal').onclick=reveal;
+$('hintBtn').onclick=()=>{if(done)return;$('hint').textContent='Hint: '+film()[2];tone(440)};
+$('next').onclick=()=>move(1);$('prev').onclick=()=>move(-1);
+$('secs').onchange=show;
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Sound off':'Sound on'};
+$('full').onclick=()=>{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();p?.catch(()=>{$('full').textContent='Press F11 instead'})};
+let armed;
+$('reset').onclick=()=>{
+  const b=$('reset');
+  if(!armed){b.textContent='Tap again to clear scores';armed=setTimeout(()=>{armed=0;b.textContent='New game'},3000);return}
+  clearTimeout(armed);armed=0;b.textContent='New game';
+  s={...fresh(),used:s.used,mode:s.mode,scores:s.scores.map(()=>0),players:s.players.map(p=>({n:p.n,v:0}))};show();teams();
+};
+document.onkeydown=e=>{
+  if(!s.started||e.ctrlKey||e.metaKey||e.altKey||e.repeat||['SELECT','INPUT'].includes(e.target.tagName))return;
+  const act={' ':toggle,r:reveal,h:()=>$('hintBtn').click(),ArrowRight:()=>move(1),ArrowLeft:()=>move(-1)}[e.key.length>1?e.key:e.key.toLowerCase()];
+  if(act){e.preventDefault();act()}
+};
+show();teams();
+</script>
+</body>
+</html>
